@@ -45,8 +45,16 @@ namespace ProjektInzynierski.Views
 				AutoSize = true
 			};
 
-			banerPanel.Controls.AddRange(new Control[] { naglowek, opis });
-			Controls.Add(banerPanel);
+			var autorLabel = new Label
+			{
+				Text = "Autor: Maciej Strączek",
+				Tag = "Secondary",
+				Location = new Point(620, 20),
+				Anchor = AnchorStyles.Top | AnchorStyles.Right,
+				AutoSize = true
+			};
+
+			banerPanel.Controls.AddRange(new Control[] { naglowek, opis, autorLabel });
 
 			// --- KONTENER GŁÓWNY ---
 			var glownyPanel = new TableLayoutPanel
@@ -59,7 +67,6 @@ namespace ProjektInzynierski.Views
 			};
 			glownyPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
 			glownyPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-			Controls.Add(glownyPanel);
 
 			// --- LEWY PANEL: WYBÓR TURNIEJU ---
 			var lewyKarta = new Panel
@@ -161,6 +168,10 @@ namespace ProjektInzynierski.Views
 			});
 			glownyPanel.Controls.Add(prawyKarta, 1, 0);
 
+			// WinForms z-order: Fill must be added BEFORE Top so it doesn't cover it
+			Controls.Add(glownyPanel);
+			Controls.Add(banerPanel);
+
 			// Uruchomienie motywu i ładowanie
 			Theme.ApplyTheme(this);
 			ZaladujTurnieje();
@@ -210,27 +221,41 @@ namespace ProjektInzynierski.Views
 			ZaladujTurnieje();
 		}
 
+		private int? GetSelectedTurniejId()
+		{
+			if (_turniejeComboBox.SelectedValue is int id)
+			{
+				return id;
+			}
+			if (_turniejeComboBox.SelectedItem is Turniej turniej)
+			{
+				return turniej.Id;
+			}
+			return null;
+		}
+
 		private void OtworzRejestracjeDruzyn()
 		{
-			int? turniejId = _turniejeComboBox.SelectedValue as int?;
+			int? turniejId = GetSelectedTurniejId();
 			Otworz(new FormRejestracjaDruzyn(turniejId));
 		}
 
 		private void OtworzPanelSedziego()
 		{
-			int? turniejId = _turniejeComboBox.SelectedValue as int?;
+			int? turniejId = GetSelectedTurniejId();
 			Otworz(new FormPanelSedziego(turniejId));
 		}
 
 		private void OtworzTabeleKlasyfikacji()
 		{
-			int? turniejId = _turniejeComboBox.SelectedValue as int?;
+			int? turniejId = GetSelectedTurniejId();
 			Otworz(new FormTabelaKlasyfikacji(turniejId));
 		}
 
 		private void GenerujHarmonogram()
 		{
-			if (_turniejeComboBox.SelectedValue is not int turniejId)
+			var turniejId = GetSelectedTurniejId();
+			if (!turniejId.HasValue)
 			{
 				MessageBox.Show("Najpierw wybierz turniej.", "Wskazówka", MessageBoxButtons.OK, MessageBoxIcon.Information);
 				return;
@@ -249,7 +274,7 @@ namespace ProjektInzynierski.Views
 
 			try
 			{
-				_meczService.GenerujHarmonogram(turniejId);
+				_meczService.GenerujHarmonogram(turniejId.Value);
 				MessageBox.Show("Harmonogram został wygenerowany pomyślnie.", "Sukces", MessageBoxButtons.OK, MessageBoxIcon.Information);
 				ZaladujTurnieje();
 			}

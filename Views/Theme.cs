@@ -26,7 +26,12 @@ namespace ProjektInzynierski.Views
 			form.ForeColor = ForeColor;
 			form.Font = RegularFont;
 
-			foreach (Control control in form.Controls)
+			ApplyToChildren(form);
+		}
+
+		private static void ApplyToChildren(Control parent)
+		{
+			foreach (Control control in parent.Controls)
 			{
 				ApplyToControl(control);
 			}
@@ -45,20 +50,20 @@ namespace ProjektInzynierski.Views
 					panel.BackColor = BackColor;
 				}
 				panel.ForeColor = ForeColor;
-				foreach (Control child in panel.Controls)
-				{
-					ApplyToControl(child);
-				}
+				ApplyToChildren(panel);
+			}
+			else if (control is TableLayoutPanel tableLayout)
+			{
+				tableLayout.BackColor = BackColor;
+				tableLayout.ForeColor = ForeColor;
+				ApplyToChildren(tableLayout);
 			}
 			else if (control is GroupBox groupBox)
 			{
 				groupBox.ForeColor = PrimaryAccent;
 				groupBox.Font = SubHeaderFont;
 				groupBox.BackColor = CardColor;
-				foreach (Control child in groupBox.Controls)
-				{
-					ApplyToControl(child);
-				}
+				ApplyToChildren(groupBox);
 			}
 			else if (control is Label label)
 			{
@@ -88,6 +93,7 @@ namespace ProjektInzynierski.Views
 				button.FlatStyle = FlatStyle.Flat;
 				button.FlatAppearance.BorderSize = 1;
 				button.Font = BoldFont;
+				button.Cursor = Cursors.Hand;
 
 				if (button.Tag?.ToString() == "Primary")
 				{
@@ -134,7 +140,6 @@ namespace ProjektInzynierski.Views
 				numericUpDown.BackColor = ControlBackColor;
 				numericUpDown.ForeColor = ForeColor;
 				numericUpDown.BorderStyle = BorderStyle.FixedSingle;
-				numericUpDown.Font = RegularFont;
 			}
 			else if (control is DateTimePicker dateTimePicker)
 			{
@@ -153,22 +158,27 @@ namespace ProjektInzynierski.Views
 				grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
 				grid.RowHeadersVisible = false;
 
-				// Column Headers Style
 				grid.EnableHeadersVisualStyles = false;
 				grid.ColumnHeadersDefaultCellStyle.BackColor = ControlBackColor;
 				grid.ColumnHeadersDefaultCellStyle.ForeColor = PrimaryAccent;
 				grid.ColumnHeadersDefaultCellStyle.Font = BoldFont;
 				grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = ControlBackColor;
 
-				// Cell Style
 				grid.DefaultCellStyle.BackColor = CardColor;
 				grid.DefaultCellStyle.ForeColor = ForeColor;
 				grid.DefaultCellStyle.SelectionBackColor = ControlBackColor;
 				grid.DefaultCellStyle.SelectionForeColor = PrimaryAccent;
 				grid.DefaultCellStyle.Font = RegularFont;
 
-				// Alternate rows
 				grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(32, 32, 35);
+			}
+			else
+			{
+				// For any other container-like controls, recurse
+				if (control.HasChildren)
+				{
+					ApplyToChildren(control);
+				}
 			}
 		}
 	}

@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using ProjektInzynierski.Models;
 using ProjektInzynierski.Services.Turnieje;
 using ProjektInzynierski.Services.Wyniki;
 
@@ -35,8 +36,16 @@ namespace ProjektInzynierski.Views
 				Location = new Point(24, 20),
 				AutoSize = true
 			};
-			banerPanel.Controls.Add(naglowek);
-			Controls.Add(banerPanel);
+
+			var autorLabel = new Label
+			{
+				Text = "Autor: Maciej Strączek",
+				Tag = "Secondary",
+				Location = new Point(620, 24),
+				Anchor = AnchorStyles.Top | AnchorStyles.Right,
+				AutoSize = true
+			};
+			banerPanel.Controls.AddRange(new Control[] { naglowek, autorLabel });
 
 			// --- PANEL FILTRA ---
 			var filtrPanel = new Panel
@@ -72,15 +81,13 @@ namespace ProjektInzynierski.Views
 			odswiezButton.Click += (_, _) => ZaladujTabele();
 
 			filtrPanel.Controls.AddRange(new Control[] { lblTurniej, _turniejeComboBox, odswiezButton });
-			Controls.Add(filtrPanel);
 
 			// --- OBSZAR TABELI ---
 			var tabelaPanel = new Panel
 			{
 				Dock = DockStyle.Fill,
 				Tag = "Card",
-				Padding = new Padding(16),
-				Margin = new Padding(16)
+				Padding = new Padding(16)
 			};
 
 			_tabelaGrid.Dock = DockStyle.Fill;
@@ -93,7 +100,11 @@ namespace ProjektInzynierski.Views
 			_tabelaGrid.MultiSelect = false;
 
 			tabelaPanel.Controls.Add(_tabelaGrid);
+
+			// WinForms z-order: Fill first, then Top panels in reverse visual order
 			Controls.Add(tabelaPanel);
+			Controls.Add(filtrPanel);
+			Controls.Add(banerPanel);
 
 			// Ładowanie i motyw
 			Theme.ApplyTheme(this);
@@ -112,23 +123,39 @@ namespace ProjektInzynierski.Views
 			ZaladujTabele();
 		}
 
+		private int? GetSelectedTurniejId()
+		{
+			if (_turniejeComboBox.SelectedValue is int id)
+				return id;
+			if (_turniejeComboBox.SelectedItem is Turniej turniej)
+				return turniej.Id;
+			return null;
+		}
+
 		private void ZaladujTabele()
 		{
-			if (_turniejeComboBox.SelectedValue is int turniejId)
+			var turniejId = GetSelectedTurniejId();
+			if (turniejId.HasValue)
 			{
 				try
 				{
-					var dane = _wynikService.PobierzKlasyfikacje(turniejId);
+					var dane = _wynikService.PobierzKlasyfikacje(turniejId.Value);
 					_tabelaGrid.DataSource = dane;
 
 					if (_tabelaGrid.Columns.Count > 0)
 					{
-						if (_tabelaGrid.Columns["NazwaDrużyny"] != null) _tabelaGrid.Columns["NazwaDrużyny"]!.HeaderText = "Nazwa Drużyny";
-						if (_tabelaGrid.Columns["Mecze"] != null) _tabelaGrid.Columns["Mecze"]!.HeaderText = "Mecze Rozegrane";
-						if (_tabelaGrid.Columns["Wygrane"] != null) _tabelaGrid.Columns["Wygrane"]!.HeaderText = "Zwycięstwa";
-						if (_tabelaGrid.Columns["Remisy"] != null) _tabelaGrid.Columns["Remisy"]!.HeaderText = "Remisy";
-						if (_tabelaGrid.Columns["Przegrane"] != null) _tabelaGrid.Columns["Przegrane"]!.HeaderText = "Porażki";
-						if (_tabelaGrid.Columns["Punkty"] != null) _tabelaGrid.Columns["Punkty"]!.HeaderText = "Punkty";
+						if (_tabelaGrid.Columns["NazwaDrużyny"] != null)
+							_tabelaGrid.Columns["NazwaDrużyny"]!.HeaderText = "Nazwa Drużyny";
+						if (_tabelaGrid.Columns["Mecze"] != null)
+							_tabelaGrid.Columns["Mecze"]!.HeaderText = "Mecze Rozegrane";
+						if (_tabelaGrid.Columns["Wygrane"] != null)
+							_tabelaGrid.Columns["Wygrane"]!.HeaderText = "Zwycięstwa";
+						if (_tabelaGrid.Columns["Remisy"] != null)
+							_tabelaGrid.Columns["Remisy"]!.HeaderText = "Remisy";
+						if (_tabelaGrid.Columns["Przegrane"] != null)
+							_tabelaGrid.Columns["Przegrane"]!.HeaderText = "Porażki";
+						if (_tabelaGrid.Columns["Punkty"] != null)
+							_tabelaGrid.Columns["Punkty"]!.HeaderText = "Punkty";
 					}
 				}
 				catch (Exception ex)

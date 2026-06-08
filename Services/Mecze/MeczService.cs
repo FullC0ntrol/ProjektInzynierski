@@ -32,6 +32,11 @@ namespace ProjektInzynierski.Services.Mecze
 				.ToList();
 		}
 
+		/// <summary>
+		/// Generuje harmonogram metodą Round-Robin (system kołowy / tabele Bergera).
+		/// Każda drużyna gra z każdą dokładnie raz.
+		/// Przy nieparzystej liczbie drużyn — jedna drużyna w każdej rundzie pauzuje.
+		/// </summary>
 		public void GenerujHarmonogram(int turniejId)
 		{
 			using var db = new AppDbContext();
@@ -46,6 +51,7 @@ namespace ProjektInzynierski.Services.Mecze
 				throw new InvalidOperationException("Do wygenerowania harmonogramu potrzebne są minimum 2 drużyny.");
 			}
 
+			// Usuń istniejące wyniki i mecze
 			var meczeIds = turniej.Mecze.Select(m => m.Id).ToList();
 			var wynikiDoUsuniecia = db.Wyniki.Where(w => meczeIds.Contains(w.MeczId)).ToList();
 			db.Wyniki.RemoveRange(wynikiDoUsuniecia);
@@ -56,41 +62,57 @@ namespace ProjektInzynierski.Services.Mecze
 			var boiska = db.Boiska.ToList();
 			var druzyny = turniej.Drużyny.ToList();
 
-			if (druzyny.Count % 2 != 0)
+			// Algorytm Round-Robin:
+			// Ustalamy listę "ruchomych" drużyn (wszystkie oprócz ostatniej, która jest "zakotwiczona").
+			// W każdej rundzie rotujemy ruchome drużyny, tworząc unikalne pary.
+			var n = druzyny.Count;
+			bool nieparzysty = n % 2 != 0;
+
+			// Przy nieparzystej liczbie — dodajemy "wolny los" (null)
+			var lista = new List<Drużyna?>(druzyny);
+			if (nieparzysty)
 			{
-				druzyny.Add(null!);
+				lista.Add(null); // wolny los (bye)
+				n = lista.Count;
 			}
 
-			var liczbaDruzyn = druzyny.Count;
-			var liczbaRund = liczbaDruzyn - 1;
-			var meczeWRundzie = liczbaDruzyn / 2;
+			var liczbaRund = n - 1;
+			var meczeWRundzie = n / 2;
 			var dataMeczu = turniej.Data;
 			var sedziaIdx = 0;
 			var boiskoIdx = 0;
 
 			for (var runda = 0; runda < liczbaRund; runda++)
 			{
-				for (var meczIdx = 0; meczIdx < meczeWRundzie; meczIdx++)
+				for (var i = 0; i < meczeWRundzie; i++)
 				{
-					var gospodarzIdx = (runda + meczIdx) % (liczbaDruzyn - 1);
-					var goscIdx = (liczbaDruzyn - 1 - meczIdx + runda) % (liczbaDruzyn - 1);
-
-					if (meczIdx == 0)
+					int home, away;
+					if (i == 0)
 					{
-						gospodarzIdx = liczbaDruzyn - 1;
+						// Pierwsza para: zakotwiczona drużyna (ostatnia) vs. ruchoma
+						home = n - 1;
+						away = runda % (n - 1);
+					}
+					else
+					{
+						// Pozostałe pary: lustrzane mapowanie z ruchomej listy
+						home = (runda + i) % (n - 1);
+						away = (runda + n - 1 - i) % (n - 1);
 					}
 
-					var gospodarz = druzyny[gospodarzIdx];
-					var gosc = druzyny[goscIdx];
+					var gospodarz = lista[home];
+					var gosc = lista[away];
 
+					// Pomiń mecz z wolnym losem (bye)
 					if (gospodarz == null || gosc == null)
 					{
 						continue;
 					}
 
+					// Zabezpieczenie przed samomeczem (nie powinno wystąpić, ale na wszelki wypadek)
 					if (gospodarz.Id == gosc.Id)
 					{
-						throw new InvalidOperationException("Mecz musi mieć dwie różne drużyny.");
+						continue;
 					}
 
 					var mecz = new Mecz
@@ -113,9 +135,8 @@ namespace ProjektInzynierski.Services.Mecze
 					}
 
 					db.Mecze.Add(mecz);
+					dataMeczu = dataMeczu.AddHours(2);
 				}
-
-				dataMeczu = dataMeczu.AddHours(2);
 			}
 
 			turniej.Status = "W trakcie";

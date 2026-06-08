@@ -43,8 +43,16 @@ namespace ProjektInzynierski.Views
 				Location = new Point(24, 20),
 				AutoSize = true
 			};
-			banerPanel.Controls.Add(naglowek);
-			Controls.Add(banerPanel);
+
+			var autorLabel = new Label
+			{
+				Text = "Autor: Maciej Strączek",
+				Tag = "Secondary",
+				Location = new Point(620, 24),
+				Anchor = AnchorStyles.Top | AnchorStyles.Right,
+				AutoSize = true
+			};
+			banerPanel.Controls.AddRange(new Control[] { naglowek, autorLabel });
 
 			// --- PANEL GŁÓWNY ---
 			var glownyPanel = new TableLayoutPanel
@@ -57,7 +65,6 @@ namespace ProjektInzynierski.Views
 			};
 			glownyPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
 			glownyPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-			Controls.Add(glownyPanel);
 
 			// --- LEWA KARTA: WYBÓR MECZU ---
 			var lewaKarta = new Panel
@@ -88,6 +95,7 @@ namespace ProjektInzynierski.Views
 			_meczeComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
 			_meczeComboBox.Location = new Point(16, 135);
 			_meczeComboBox.Width = 340;
+			_meczeComboBox.FormattingEnabled = true;
 			_meczeComboBox.Format += (_, e) =>
 			{
 				if (e.ListItem is Mecz mecz)
@@ -97,7 +105,7 @@ namespace ProjektInzynierski.Views
 					e.Value = $"{mecz.Data:g} | {gosp} - {gosc} ({mecz.Status})";
 				}
 			};
-			_meczeComboBox.SelectedIndexChanged += _meczeComboBox_SelectedIndexChanged;
+			_meczeComboBox.SelectedIndexChanged += (_, _) => AktualizujDruzynyIPunkty();
 
 			var odswiezButton = new Button
 			{
@@ -195,6 +203,10 @@ namespace ProjektInzynierski.Views
 			});
 			glownyPanel.Controls.Add(prawaKarta, 1, 0);
 
+			// WinForms z-order: Fill first, then Top
+			Controls.Add(glownyPanel);
+			Controls.Add(banerPanel);
+
 			// Ładowanie i motyw
 			Theme.ApplyTheme(this);
 			ZaladujTurnieje(wybranyTurniejId);
@@ -212,22 +224,28 @@ namespace ProjektInzynierski.Views
 			ZaladujMecze();
 		}
 
+		private int? GetSelectedTurniejId()
+		{
+			if (_turniejeComboBox.SelectedValue is int id)
+				return id;
+			if (_turniejeComboBox.SelectedItem is Turniej turniej)
+				return turniej.Id;
+			return null;
+		}
+
 		private void ZaladujMecze()
 		{
-			if (_turniejeComboBox.SelectedValue is int turniejId)
+			var turniejId = GetSelectedTurniejId();
+			if (turniejId.HasValue)
 			{
-				var mecze = _meczService.PobierzMeczeTurnieju(turniejId);
+				var mecze = _meczService.PobierzMeczeTurnieju(turniejId.Value);
+				_meczeComboBox.DataSource = null;
 				_meczeComboBox.DataSource = mecze;
 			}
 			else
 			{
 				_meczeComboBox.DataSource = null;
 			}
-			AktualizujDruzynyIPunkty();
-		}
-
-		private void _meczeComboBox_SelectedIndexChanged(object? sender, EventArgs e)
-		{
 			AktualizujDruzynyIPunkty();
 		}
 

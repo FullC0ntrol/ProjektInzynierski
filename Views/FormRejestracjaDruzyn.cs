@@ -43,8 +43,16 @@ namespace ProjektInzynierski.Views
 				Location = new Point(24, 20),
 				AutoSize = true
 			};
-			banerPanel.Controls.Add(naglowek);
-			Controls.Add(banerPanel);
+
+			var autorLabel = new Label
+			{
+				Text = "Autor: Maciej Strączek",
+				Tag = "Secondary",
+				Location = new Point(660, 24),
+				Anchor = AnchorStyles.Top | AnchorStyles.Right,
+				AutoSize = true
+			};
+			banerPanel.Controls.AddRange(new Control[] { naglowek, autorLabel });
 
 			// --- PANEL GŁÓWNY ---
 			var glownyPanel = new TableLayoutPanel
@@ -57,7 +65,6 @@ namespace ProjektInzynierski.Views
 			};
 			glownyPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40F));
 			glownyPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60F));
-			Controls.Add(glownyPanel);
 
 			// --- LEWA KARTA: NOWY TURNIEJ ---
 			var lewaKarta = new Panel
@@ -185,6 +192,10 @@ namespace ProjektInzynierski.Views
 			prawaKarta.Controls.Add(prawyNaglowek);
 			glownyPanel.Controls.Add(prawaKarta, 1, 0);
 
+			// WinForms z-order: Fill first, then Top
+			Controls.Add(glownyPanel);
+			Controls.Add(banerPanel);
+
 			// Ładowanie i motyw
 			Theme.ApplyTheme(this);
 			ZaladujTurnieje(wybranyTurniejId);
@@ -216,11 +227,21 @@ namespace ProjektInzynierski.Views
 			ZaladujDruzyny();
 		}
 
+		private int? GetSelectedTurniejId()
+		{
+			if (_turniejeComboBox.SelectedValue is int id)
+				return id;
+			if (_turniejeComboBox.SelectedItem is Turniej turniej)
+				return turniej.Id;
+			return null;
+		}
+
 		private void ZaladujDruzyny()
 		{
-			if (_turniejeComboBox.SelectedValue is int turniejId)
+			var turniejId = GetSelectedTurniejId();
+			if (turniejId.HasValue)
 			{
-				_druzynyListBox.DataSource = _druzynaService.PobierzDruzynyTurnieju(turniejId);
+				_druzynyListBox.DataSource = _druzynaService.PobierzDruzynyTurnieju(turniejId.Value);
 			}
 			else
 			{
@@ -251,7 +272,8 @@ namespace ProjektInzynierski.Views
 
 		private void DodajDruzyne()
 		{
-			if (_turniejeComboBox.SelectedValue is not int turniejId)
+			var turniejId = GetSelectedTurniejId();
+			if (!turniejId.HasValue)
 			{
 				MessageBox.Show("Wybierz najpierw turniej z listy.", "Informacja", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 				return;
@@ -259,7 +281,7 @@ namespace ProjektInzynierski.Views
 
 			try
 			{
-				_druzynaService.DodajDruzyneDoTurnieju(turniejId, _nazwaDruzynyTextBox.Text);
+				_druzynaService.DodajDruzyneDoTurnieju(turniejId.Value, _nazwaDruzynyTextBox.Text);
 				_nazwaDruzynyTextBox.Clear();
 				ZaladujDruzyny();
 				MessageBox.Show("Drużyna została dodana.", "Sukces", MessageBoxButtons.OK, MessageBoxIcon.Information);
